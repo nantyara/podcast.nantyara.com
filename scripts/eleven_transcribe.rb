@@ -102,14 +102,17 @@ if $PROGRAM_NAME == __FILE__
   api_key = ENV['ELEVENLABS_API_KEY'] or abort 'ELEVENLABS_API_KEY が未設定'
 
   reserve = Integer(ENV.fetch('RESERVE_CREDITS', ElevenTranscribe::DEFAULT_RESERVE_CREDITS))
-  begin
-    ElevenTranscribe.ensure_reserve!(remaining: ElevenTranscribe.remaining_credits(api_key: api_key), reserve: reserve)
-  rescue ElevenTranscribe::Error => e
-    abort e.message
-  end
-
   terms = ElevenTranscribe.load_terms(ElevenTranscribe::TERMS_PATH)
-  body = ElevenTranscribe.transcribe(mp3_path, api_key: api_key, keyterms: terms[:keyterms])
+  # 同じユーザーの並列実行で、先行リクエストの完了前に残高を再利用しない。
+  body = File.open(File.join(Dir.home, '.nantyara-transcribe.lock'), 'a', 0600) do |lock|
+    abort '文字起こしのロック取得に失敗' unless lock.flock(File::LOCK_EX)
+    begin
+      ElevenTranscribe.ensure_reserve!(remaining: ElevenTranscribe.remaining_credits(api_key: api_key), reserve: reserve)
+    rescue ElevenTranscribe::Error => e
+      abort e.message
+    end
+    ElevenTranscribe.transcribe(mp3_path, api_key: api_key, keyterms: terms[:keyterms])
+  end
   lines = ElevenTranscribe.normalize(ElevenTranscribe.segments(body.fetch('words')), terms[:rules])
   abort 'ElevenLabs の応答が空' if lines.empty?
   # 途中で落ちても不完全な txt を残さない（呼び出し側は txt の有無だけで生成済み判定する）
