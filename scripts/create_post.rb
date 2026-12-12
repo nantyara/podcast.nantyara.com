@@ -23,7 +23,8 @@ File.open(file_path) do |f|
     desc = mp3.tag2.fetch('TIT3')
     num = filename.basename('.mp3')
 
-    File.open("./_posts/#{publish_date}-#{num}.md", 'w') do |output_file|
+    post_path = "./_posts/#{publish_date}-#{num}.md"
+    File.open(post_path, 'wx') do |output_file|
       output_file.puts <<~TXT
         ---
         id: #{num}
@@ -46,6 +47,8 @@ File.open(file_path) do |f|
         * none
       TXT
     end
+  rescue Errno::EEXIST
+    abort "#{post_path} は既に存在します。記事の生成とアップロードを中止しました"
   end
 end
 

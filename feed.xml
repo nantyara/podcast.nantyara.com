@@ -30,7 +30,7 @@
         <guid isPermaLink="true">{{ site.og_url }}{{ post.url }}</guid>
         <enclosure url="{{ post.audio_file_path }}" length="{{ post.audio_file_size }}" type="audio/mp3"/>
         <itunes:author>{{ site.author }}</itunes:author>
-        <itunes:subtitle>{{ post.description }}</itunes:subtitle>
+        <itunes:subtitle>{{ post.description | xml_escape }}</itunes:subtitle>
         <itunes:duration>{{ post.duration | round }}</itunes:duration>
         <itunes:explicit>false</itunes:explicit>
         <podcast:transcript url="{{ site.og_url }}/transcripts/{{ post.audio_file_path | split: '/' | last | replace: '.mp3', '.txt' }}" type="text/plain" language="ja" />
